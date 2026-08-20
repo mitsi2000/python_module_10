@@ -1,32 +1,34 @@
 from collections.abc import Callable
-from functools import reduce, partial, lru_cache, singledispatch
+from functools import lru_cache, partial, reduce, singledispatch
 from operator import add, mul
 from typing import Any
 
 
 def spell_reducer(spells: list[int], operation: str) -> int:
-    if len(spells) == 0:
+    if not spells:
         return 0
-    if operation == "add":
-        return reduce(add, spells)
-    elif operation == "multiply":
-        return reduce(mul, spells)
-    elif operation == "max":
-        return reduce(max, spells)
-    elif operation == "min":
-        return reduce(min, spells)
-    else:
-        raise Exception("Unkow operation")
+
+    operations: dict[str, Callable[[int, int], int]] = {
+        "add": add,
+        "multiply": mul,
+        "max": max,
+        "min": min,
+    }
+
+    if operation not in operations:
+        raise ValueError(f"Unknown operation: {operation}")
+
+    return reduce(operations[operation], spells)
 
 
 def partial_enchanter(
-        base_enchantment: Callable[[int, str, str], str]
+        base_enchantment: Callable[[int, str, str], str],
         ) -> dict[str, Callable[[str], str]]:
     return {
-            "fire": partial(base_enchantment, 50, "fire"),
-            "ice": partial(base_enchantment, 50, "ice"),
-            "earth": partial(base_enchantment, 50, "earth"),
-            }
+        "fire": partial(base_enchantment, 50, "fire"),
+        "ice": partial(base_enchantment, 50, "ice"),
+        "earth": partial(base_enchantment, 50, "earth"),
+    }
 
 
 @lru_cache
@@ -40,62 +42,59 @@ def memoized_fibonacci(n: int) -> int:
 
 def spell_dispatcher() -> Callable[[Any], str]:
     @singledispatch
-    def spell_type(spell: Any) -> str:
-        return "Unknow spell type"
+    def cast(spell: Any) -> str:
+        return "Unknown spell type"
 
-    @spell_type.register(int)
+    @cast.register(int)
     def _(spell: int) -> str:
         return f"Damage spell: {spell}"
 
-    @spell_type.register(str)
+    @cast.register(str)
     def _(spell: str) -> str:
         return f"Enchantment: {spell}"
 
-    @spell_type.register(list)
+    @cast.register(list)
     def _(spell: list[Any]) -> str:
-        return f"Multi-cast: {len(spell)}"
+        return f"Multi-cast: {len(spell)} spells"
 
-    return spell_type
+    return cast
 
 
 if __name__ == "__main__":
+    print("Testing spell reducer...")
     try:
-        print("Testing spell reducer...")
-        print(f"Sum: {spell_reducer([20, 30, 40, 20], 'add')}")
-        print(f"Product: {spell_reducer([20, 20, 60], 'multiply')}")
-        print(f"Max: {spell_reducer([8, 54, 36], 'max')}")
-        print(f"Max: {spell_reducer([8, 54, 36], 'maxit')}")
-    except Exception as e:
-        print(e)
+        print(f"Sum: {spell_reducer([15, 25, 35, 25], 'add')}")
+        print(f"Product: {spell_reducer([10, 12, 5], 'multiply')}")
+        print(f"Max: {spell_reducer([9, 61, 44], 'max')}")
+    except Exception as error:
+        print(error)
 
+    print("\nTesting partial enchanter...")
     try:
-        print("\nTesting base enchantment...")
-
-        def base_enchantment(power: int, element: str, target: str) -> str:
+        def imbue(power: int, element: str, target: str) -> str:
             return (f"{target} receives a {element}"
                     f" enchantment with power {power}.")
 
-        partialenchanter = partial_enchanter(base_enchantment)
-        print(f"{partialenchanter['fire']('Flameling')}")
-        print(f"{partialenchanter['ice']('Iceling')}")
-        print(f"{partialenchanter['earth']('Golem')}")
-    except Exception as e:
-        print(e)
+        variants = partial_enchanter(imbue)
+        print(variants["fire"]("Blade"))
+        print(variants["ice"]("Shard"))
+        print(variants["earth"]("Golem"))
+    except Exception as error:
+        print(error)
 
+    print("\nTesting memoized fibonacci...")
     try:
-        print("\nMemoized fibonacci...")
-        print(f"Fib(0): {memoized_fibonacci(0)}")
-        print(f"Fib(1): {memoized_fibonacci(1)}")
-        print(f"Fib(10): {memoized_fibonacci(10)}")
-    except Exception as e:
-        print(e)
+        for n in (0, 1, 10, 15):
+            print(f"Fib({n}): {memoized_fibonacci(n)}")
+    except Exception as error:
+        print(error)
 
+    print("\nTesting spell dispatcher...")
     try:
-        print("\nTesting spell dispatcher...")
-        spell_type = spell_dispatcher()
-        print(spell_type(42))
-        print(spell_type("Fireball"))
-        print(spell_type([1, 2, 3]))
-        print(spell_type({"uknow", "test"}))
-    except Exception as e:
-        print(e)
+        cast = spell_dispatcher()
+        print(cast(42))
+        print(cast("Fireball"))
+        print(cast([1, 2, 3]))
+        print(cast({"unknown"}))
+    except Exception as error:
+        print(error)

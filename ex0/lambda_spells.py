@@ -1,78 +1,71 @@
 from typing import Any
 
+relics = [
+    {"name": "Obsidian Ring", "power": 64, "type": "accessory"},
+    {"name": "Storm Lance", "power": 103, "type": "weapon"},
+    {"name": "Emerald Tome", "power": 77, "type": "focus"},
+    {"name": "Bone Talisman", "power": 91, "type": "accessory"},
+]
 
-artifacts = [{'name': 'Water Chalice', 'power': 81, 'type': 'accessory'},
-             {'name': 'Fire Staff', 'power': 85, 'type': 'armor'},
-             {'name': 'Shadow Blade', 'power': 116, 'type': 'accessory'},
-             {'name': 'Ice Wand', 'power': 70, 'type': 'focus'}]
+apprentices = [
+    {"name": "Kael", "power": 58, "element": "water"},
+    {"name": "Mira", "power": 101, "element": "fire"},
+    {"name": "Tobin", "power": 74, "element": "stone"},
+    {"name": "Yuna", "power": 88, "element": "wind"},
+    {"name": "Bram", "power": 99, "element": "void"},
+]
 
-mages = [{'name': 'Phoenix', 'power': 98, 'element': 'earth'},
-         {'name': 'Rowan', 'power': 72, 'element': 'wind'},
-         {'name': 'Riley', 'power': 93, 'element': 'light'},
-         {'name': 'Zara', 'power': 95, 'element': 'wind'},
-         {'name': 'Sage', 'power': 96, 'element': 'lightning'}]
-
-spells = ['darkness', 'tornado', 'earthquake', 'flash']
+incantations = ["silence", "gust", "mirage", "frostbite"]
 
 
 def artifact_sorter(
-        artifacts: list[dict[str, Any]]
-        ) -> list[dict[str, Any]]:
-    return sorted(
-        artifacts,
-        key=lambda artifact: artifact["power"],
-        reverse=True)
+        artifacts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return sorted(artifacts, key=lambda item: item["power"], reverse=True)
 
 
 def power_filter(
-        mages: list[dict[str, Any]],
-        min_power: int
-        ) -> list[dict[str, Any]]:
-    return list(filter(
-            lambda mage: mage["power"] >= min_power,
-            mages
-            ))
+        mages: list[dict[str, Any]], min_power: int) -> list[dict[str, Any]]:
+    return list(filter(lambda m: m["power"] >= min_power, mages))
 
 
 def spell_transformer(spells: list[str]) -> list[str]:
-    return list(map(
-            lambda spell: f"* {spell} *",
-            spells
-            ))
+    return list(map(lambda s: f"~ {s} ~", spells))
 
 
 def mage_stats(mages: list[dict[str, Any]]) -> dict[str, Any]:
-    maximum = max(mages, key=lambda mage: mage["power"])["power"]
-    minimum = min(mages, key=lambda mage: mage["power"])["power"]
-    average = round(sum([mage['power'] for mage in mages]) / len(mages), 2)
+    strongest = max(mages, key=lambda m: m["power"])
+    weakest = min(mages, key=lambda m: m["power"])
+    total = sum(map(lambda m: m["power"], mages))
     return {
-            "max_power": maximum,
-            "min_power": minimum,
-            "average": average
-            }
+        "max_power": strongest["power"],
+        "min_power": weakest["power"],
+        "avg_power": round(total / len(mages), 2),
+    }
 
 
 if __name__ == "__main__":
     print("Testing artifact sorter...")
     try:
-        print(artifact_sorter(artifacts))
-    except Exception as e:
-        print(e)
+        ranked = artifact_sorter(relics)
+        print(f"{ranked[0]['name']} ({ranked[0]['power']} power) leads "
+              f"over {ranked[1]['name']} ({ranked[1]['power']} power)")
+    except Exception as error:
+        print(error)
 
     print("\nTesting power filter...")
     try:
-        print(power_filter(mages, 95))
-    except Exception as e:
-        print(e)
+        print(power_filter(apprentices, 85))
+    except Exception as error:
+        print(error)
 
     print("\nTesting spell transformer...")
     try:
-        print(spell_transformer(spells))
-    except Exception as e:
-        print(e)
+        print(spell_transformer(incantations))
+    except Exception as error:
+        print(error)
 
     print("\nTesting mage stats...")
     try:
-        print(mage_stats(mages))
-    except Exception as e:
-        print(e)
+        print(mage_stats(apprentices))
+    except Exception as error:
+        print(error)

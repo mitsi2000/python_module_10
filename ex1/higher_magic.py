@@ -1,99 +1,99 @@
 from collections.abc import Callable
 
 
-def heal(target: str, power: int) -> str:
-    return f"Heal restores {target} for {power} HP"
+def frost_bolt(target: str, power: int) -> str:
+    return f"Frost bolt chills {target} for {power} damage"
 
 
-def paralyze(target: str, power: int) -> str:
-    return f"Paralyze reduces {target} for {power} FPS"
+def mend(target: str, power: int) -> str:
+    return f"Mend heals {target} for {power} HP"
 
 
-def condition(target: str, power: int) -> bool:
-    return power >= 42
+def has_enough_focus(target: str, power: int) -> bool:
+    return power >= 30
 
 
 def spell_combiner(
         spell1: Callable[[str, int], str],
-        spell2: Callable[[str, int], str]
+        spell2: Callable[[str, int], str],
         ) -> Callable[[str, int], tuple[str, str]]:
+    if not callable(spell1) or not callable(spell2):
+        raise TypeError("Both spells must be callable")
 
-    if not callable(spell1) and not callable(spell2):
-        raise TypeError("Not callable")
+    def merged(target: str, power: int) -> tuple[str, str]:
+        return spell1(target, power), spell2(target, power)
 
-    def spell(target: str, power: int) -> tuple[str, str]:
-        return (
-                spell1(target, power),
-                spell2(target, power)
-                )
-    return spell
+    return merged
 
 
 def power_amplifier(
         base_spell: Callable[[str, int], str],
-        multiplier: int
+        multiplier: int,
         ) -> Callable[[str, int], str]:
-
     if not callable(base_spell):
-        raise TypeError("Not callable")
+        raise TypeError("base_spell must be callable")
 
-    def new_spell(target: str, power: int) -> str:
-        return f"Original: {power}, Amplified: {power * multiplier}"
-    return new_spell
+    def amplified(target: str, power: int) -> str:
+        return (f"Original: {power}, "
+                f"Amplified: {power * multiplier}")
+
+    return amplified
 
 
 def conditional_caster(
         condition: Callable[[str, int], bool],
-        spell: Callable[[str, int], str]
+        spell: Callable[[str, int], str],
         ) -> Callable[[str, int], str]:
+    if not callable(condition) or not callable(spell):
+        raise TypeError("condition and spell must be callable")
 
-    if not callable(condition) and not callable(spell):
-        raise TypeError("Not callable")
-
-    def new_spell(target: str, power: int) -> str:
+    def guarded(target: str, power: int) -> str:
         if condition(target, power):
             return spell(target, power)
         return "Spell fizzled"
-    return new_spell
+
+    return guarded
 
 
-def spell_sequence(spells: list[Callable[[str, int], str]]
-                   ) -> Callable[[str, int], list[str]]:
+def spell_sequence(
+        spells: list[Callable[[str, int], str]],
+        ) -> Callable[[str, int], list[str]]:
+    if not all(callable(spell) for spell in spells):
+        raise TypeError("every spell must be callable")
 
-    if not all([callable(spell) for spell in spells]):
-        raise TypeError("spells must be callable")
-
-    def list_spell(target: str, power: int) -> list[str]:
+    def chain(target: str, power: int) -> list[str]:
         return [spell(target, power) for spell in spells]
-    return (list_spell)
+
+    return chain
 
 
 if __name__ == "__main__":
+    print("Testing spell combiner...")
     try:
-        print("Testing spell combiner...")
-        combined = spell_combiner(heal, paralyze)
-        print("Combined spell result: "
-              f"{', '.join(combined('Mage', 20))}")
-    except Exception as e:
-        print(e)
+        duo = spell_combiner(frost_bolt, mend)
+        first, second = duo("Golem", 18)
+        print(f"Combined spell result: {first}, {second}")
+    except Exception as error:
+        print(error)
 
+    print("\nTesting power amplifier...")
     try:
-        print("\nTesting power amplifier")
-        amplified = power_amplifier(paralyze, 10)
-        print(amplified("Dragon", 5))
-    except Exception as e:
-        print(e)
+        overcharged = power_amplifier(frost_bolt, 4)
+        print(overcharged("Golem", 12))
+    except Exception as error:
+        print(error)
 
+    print("\nTesting conditional caster...")
     try:
-        print("\nTesting conditional caster..")
-        conditionned = conditional_caster(condition, paralyze)
-        print(conditionned("Human", 50))
-    except Exception as e:
-        print(e)
+        guarded_mend = conditional_caster(has_enough_focus, mend)
+        print(guarded_mend("Apprentice", 45))
+        print(guarded_mend("Apprentice", 10))
+    except Exception as error:
+        print(error)
 
+    print("\nTesting spell sequence...")
     try:
-        print("\nTest spell sequence...")
-        sequence = spell_sequence([paralyze, heal])
-        print(sequence("Org", 15))
-    except Exception as e:
-        print(e)
+        combo = spell_sequence([frost_bolt, mend])
+        print(combo("Sentinel", 22))
+    except Exception as error:
+        print(error)
